@@ -1,0 +1,53 @@
+services:
+  mongodb:
+    image: mongo:6
+    container_name: task-tracker-mongodb
+    environment:
+      MONGO_INITDB_DATABASE: task-tracker
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - task-tracker-network
+
+  backend:
+    build: ./backend
+    container_name: task-tracker-backend
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/task-tracker
+      JWT_SECRET: your_secret_key
+      PORT: 5001
+    ports:
+      - "5001:5001"
+    depends_on:
+      - mongodb
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - task-tracker-network
+    command: npm start
+
+  frontend:
+    build: ./frontend
+    container_name: task-tracker-frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:5000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - task-tracker-network
+    command: npm start
+
+volumes:
+  mongodb_data:
+
+networks:
+  task-tracker-network:
+    driver: bridge
